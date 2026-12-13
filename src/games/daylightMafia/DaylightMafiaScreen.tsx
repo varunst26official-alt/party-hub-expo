@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import {
   Alert,
   BackHandler,
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   View,
@@ -748,7 +750,11 @@ const DEMON_THEME = {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: DEMON_THEME.bg },
+  container: {
+    flex: 1,
+    backgroundColor: DEMON_THEME.bg,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 28) + 14 : 0,
+  },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',

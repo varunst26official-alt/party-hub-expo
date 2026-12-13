@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import {
   Alert,
   BackHandler,
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -486,6 +488,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: RAJA_THEME.bg,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 28) + 14 : 0,
   },
   topBar: {
     flexDirection: 'row',
