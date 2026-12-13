@@ -25,6 +25,7 @@ import {
 import * as Haptics from 'expo-haptics';
 import { useParty } from '../../context/PartyContext';
 import { AnimatedFadeSlide } from '../../components/AnimatedFadeSlide';
+import { CinematicBackdrop } from '../../components/CinematicBackdrop';
 import { SecretPeekCard } from '../../components/SecretPeekCard';
 import { GameScreenProps } from '../../types/party';
 import { COLORS, RADIUS, SPACING } from '../../theme/colors';
@@ -227,6 +228,7 @@ export const RajaRaniScreen: React.FC<GameScreenProps> = ({ onExitToHub }) => {
 
   return (
     <SafeAreaView style={styles.container}>
+      <CinematicBackdrop mood="gold" intensity="ambient" />
       <View style={styles.topBar}>
         <Pressable onPress={handleExit} style={styles.backBtn}>
           <ArrowLeft size={20} color={COLORS.text} />

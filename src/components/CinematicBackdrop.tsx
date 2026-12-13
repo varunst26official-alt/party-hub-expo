@@ -4,6 +4,7 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 interface CinematicBackdropProps {
   mood: 'crimson' | 'emerald' | 'gold';
+  intensity?: 'full' | 'ambient';
 }
 
 const MOOD_COLORS = {
@@ -12,7 +13,10 @@ const MOOD_COLORS = {
   gold: { inner: '#F59E0B', mid: '#B45309', outer: '#0B0F24', innerOp: '0.72', midOp: '0.55' },
 } as const;
 
-export const CinematicBackdrop: React.FC<CinematicBackdropProps> = ({ mood }) => {
+export const CinematicBackdrop: React.FC<CinematicBackdropProps> = ({
+  mood,
+  intensity = 'full',
+}) => {
   const { width, height } = Dimensions.get('window');
   const particles = useMemo(
     () =>
@@ -45,14 +49,16 @@ export const CinematicBackdrop: React.FC<CinematicBackdropProps> = ({ mood }) =>
   }, [anims, particles]);
 
   const { inner, mid, outer, innerOp, midOp } = MOOD_COLORS[mood];
+  const resolvedInnerOp = intensity === 'ambient' ? '0.38' : innerOp;
+  const resolvedMidOp = intensity === 'ambient' ? '0.24' : midOp;
 
   return (
     <View pointerEvents="none" style={styles.root}>
       <Svg width={width} height={height} style={styles.svg}>
         <Defs>
           <RadialGradient id="aura" cx="50%" cy="50%" rx="95%" ry="85%">
-            <Stop offset="0%" stopColor={inner} stopOpacity={innerOp} />
-            <Stop offset="48%" stopColor={mid} stopOpacity={midOp} />
+            <Stop offset="0%" stopColor={inner} stopOpacity={resolvedInnerOp} />
+            <Stop offset="48%" stopColor={mid} stopOpacity={resolvedMidOp} />
             <Stop offset="100%" stopColor={outer} stopOpacity="1" />
           </RadialGradient>
         </Defs>
