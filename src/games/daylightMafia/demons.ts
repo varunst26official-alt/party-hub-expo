@@ -137,9 +137,11 @@ export const DEMON_DATASET: DemonLore[] = RAW_DEMONS.map(
   })
 );
 
+import { secureRandom } from '../rajaRani/engine';
+
 export function pickNextDemon(
   usedDemonNames: string[],
-  rng: () => number = Math.random
+  rng: () => number = secureRandom
 ): DemonLore {
   const available = DEMON_DATASET.filter((d) => !usedDemonNames.includes(d.name));
   const pool = available.length > 0 ? available : DEMON_DATASET;

@@ -251,3 +251,36 @@ test('Daylight Demons: Review -> Demon Arrival -> 5m Discussion -> Vote/Act -> S
   assert.equal(state.winner, 'villagers');
   assert.equal(state.roundHistory.length, 2);
 });
+
+test('Clue deck has 150+ unique clues across 20+ categories & role assignment is truly random', () => {
+  const uniqueWords = new Set(SECRET_CLUE_DECK.map((c) => c.word));
+  const uniqueCategories = new Set(SECRET_CLUE_DECK.map((c) => c.category));
+  assert.ok(uniqueWords.size >= 150, `Expected >=150 unique clues, got ${uniqueWords.size}`);
+  assert.ok(uniqueCategories.size >= 20, `Expected >=20 categories, got ${uniqueCategories.size}`);
+
+  // Picking 150 consecutive clues without repeats
+  const picked: string[] = [];
+  for (let i = 0; i < 150; i++) {
+    const clue = pickNextClue(picked);
+    assert.ok(!picked.includes(clue.word), `Repeated clue within 150 picks: ${clue.word}`);
+    picked.push(clue.word);
+  }
+
+  // Verify unbiased random role distribution across 120 deals (6 players)
+  const players = makePlayers(6);
+  const demonCounts: Record<string, number> = {};
+  const rajaCounts: Record<string, number> = {};
+  for (let i = 0; i < 120; i++) {
+    const mafia = createDaylightMafiaGame(players);
+    const demon = mafia.playerStates.find((ps) => ps.role === 'Demon')!;
+    demonCounts[demon.player.id] = (demonCounts[demon.player.id] ?? 0) + 1;
+
+    const rr = createRajaRaniGame(players, 3);
+    rajaCounts[rr.rajaPlayerId] = (rajaCounts[rr.rajaPlayerId] ?? 0) + 1;
+  }
+
+  for (const p of players) {
+    assert.ok((demonCounts[p.id] ?? 0) >= 5, `Player ${p.id} rarely got Demon: ${demonCounts[p.id]}`);
+    assert.ok((rajaCounts[p.id] ?? 0) >= 5, `Player ${p.id} rarely got Raja: ${rajaCounts[p.id]}`);
+  }
+});

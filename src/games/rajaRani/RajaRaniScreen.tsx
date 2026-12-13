@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
+  BackHandler,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -58,6 +59,21 @@ export const RajaRaniScreen: React.FC<GameScreenProps> = ({ onExitToHub }) => {
       triggerNotification(Haptics.NotificationFeedbackType.Success);
     }
   }, [gameState, hasSyncedMvp, recordGamePoints]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (gameState && gameState.phase !== 'game_over') {
+        Alert.alert('Leave Game?', 'Current Raja Rani match progress will be lost.', [
+          { text: 'Stay', style: 'cancel' },
+          { text: 'Exit to Hub', style: 'destructive', onPress: onExitToHub },
+        ]);
+      } else {
+        onExitToHub();
+      }
+      return true;
+    });
+    return () => subscription.remove();
+  }, [gameState, onExitToHub]);
 
   const handleStartGame = () => {
     if (!playerCountValid) return;

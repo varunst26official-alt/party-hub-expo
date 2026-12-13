@@ -5,6 +5,12 @@ import { GameId, MvpEntry, Player } from '../types/party';
 const ROSTER_STORAGE_KEY = '@party_hub_roster_v1';
 const MVP_STORAGE_KEY = '@party_hub_mvp_v1';
 const META_STORAGE_KEY = '@party_hub_meta_v1';
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+export interface ClueHistoryRecord {
+  word: string;
+  usedAt: number;
+}
 
 export const QUICK_PRESET_NAMES = [
   'Aarav',
@@ -49,9 +55,14 @@ export const PartyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [players, setPlayers] = useState<Player[]>([]);
   const [mvpMap, setMvpMap] = useState<Record<string, MvpEntry>>({});
   const [gamesPlayed, setGamesPlayed] = useState<number>(0);
-  const [usedClueWords, setUsedClueWords] = useState<string[]>([]);
+  const [clueHistory, setClueHistory] = useState<ClueHistoryRecord[]>([]);
   const [usedDemonNames, setUsedDemonNames] = useState<string[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
+
+  const usedClueWords = useMemo(() => {
+    const cutoff = Date.now() - THIRTY_DAYS_MS;
+    return clueHistory.filter((c) => c.usedAt >= cutoff).map((c) => c.word);
+  }, [clueHistory]);
 
   useEffect(() => {
     let mounted = true;
@@ -75,10 +86,25 @@ export const PartyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           const parsed = JSON.parse(rawMeta) as {
             gamesPlayed?: number;
             usedClueWords?: string[];
+            clueHistory?: ClueHistoryRecord[];
             usedDemonNames?: string[];
           };
           if (typeof parsed.gamesPlayed === 'number') setGamesPlayed(parsed.gamesPlayed);
-          if (Array.isArray(parsed.usedClueWords)) setUsedClueWords(parsed.usedClueWords);
+          const cutoff = Date.now() - THIRTY_DAYS_MS;
+          if (Array.isArray(parsed.clueHistory)) {
+            setClueHistory(
+              parsed.clueHistory.filter(
+                (item) =>
+                  item &&
+                  typeof item.word === 'string' &&
+                  typeof item.usedAt === 'number' &&
+                  item.usedAt >= cutoff
+              )
+            );
+          } else if (Array.isArray(parsed.usedClueWords)) {
+            const now = Date.now();
+            setClueHistory(parsed.usedClueWords.map((word) => ({ word, usedAt: now })));
+          }
           if (Array.isArray(parsed.usedDemonNames)) setUsedDemonNames(parsed.usedDemonNames);
         }
       } catch {
@@ -106,9 +132,9 @@ export const PartyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!isHydrated) return;
     void AsyncStorage.setItem(
       META_STORAGE_KEY,
-      JSON.stringify({ gamesPlayed, usedClueWords, usedDemonNames })
+      JSON.stringify({ gamesPlayed, clueHistory, usedClueWords, usedDemonNames })
     ).catch(() => {});
-  }, [gamesPlayed, usedClueWords, usedDemonNames, isHydrated]);
+  }, [gamesPlayed, clueHistory, usedClueWords, usedDemonNames, isHydrated]);
 
   const addPlayer = useCallback(
     (rawName: string): { ok: boolean; error?: string } => {
@@ -188,18 +214,18 @@ export const PartyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const markClueUsed = useCallback((word: string) => {
-    setUsedClueWords((prev) => {
-      if (prev.includes(word)) return prev;
-      const next = [...prev, word];
-      return next.length >= 65 ? [word] : next;
+    const now = Date.now();
+    const cutoff = now - THIRTY_DAYS_MS;
+    setClueHistory((prev) => {
+      const fresh = prev.filter((item) => item.usedAt >= cutoff && item.word !== word);
+      return [...fresh, { word, usedAt: now }];
     });
   }, []);
 
   const markDemonUsed = useCallback((name: string) => {
     setUsedDemonNames((prev) => {
       if (prev.includes(name)) return prev;
-      const next = [...prev, name];
-      return next.length >= 100 ? [name] : next;
+      return [...prev, name];
     });
   }, []);
 

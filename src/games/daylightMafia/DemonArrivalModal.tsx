@@ -2,9 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Modal,
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   View,
@@ -233,10 +235,11 @@ const styles = StyleSheet.create({
   stage: { flex: 1 },
   topControls: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 8,
+    justifyContent: 'center',
+    gap: 10,
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 28) + 34 : 24,
+    paddingBottom: 6,
     zIndex: 10,
   },
   pillBtn: {

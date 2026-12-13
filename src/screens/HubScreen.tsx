@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import {
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   View,
@@ -219,7 +221,11 @@ export const HubScreen: React.FC<HubScreenProps> = ({ onSelectGame }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0,
+  },
   content: { padding: SPACING.md, gap: SPACING.md, paddingBottom: 40 },
   header: {
     flexDirection: 'row',

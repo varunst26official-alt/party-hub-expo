@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
+  BackHandler,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -93,6 +94,21 @@ export const DaylightMafiaScreen: React.FC<GameScreenProps> = ({ onExitToHub }) 
     }, 1000);
     return () => clearInterval(id);
   }, [gameState?.phase, timerRunning, discussionSeconds]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (gameState && gameState.phase !== 'game_over') {
+        Alert.alert('Leave Game?', 'Current Daylight Mafia match progress will be lost.', [
+          { text: 'Stay', style: 'cancel' },
+          { text: 'Exit to Hub', style: 'destructive', onPress: onExitToHub },
+        ]);
+      } else {
+        onExitToHub();
+      }
+      return true;
+    });
+    return () => subscription.remove();
+  }, [gameState, onExitToHub]);
 
   const handleStartGame = () => {
     if (!playerCountValid) return;
@@ -283,7 +299,7 @@ export const DaylightMafiaScreen: React.FC<GameScreenProps> = ({ onExitToHub }) 
 
                 {reviewActor.role === 'Demon' ? (
                   <View style={styles.clueBoxMafia}>
-                    <KeyRound size={16} color={COLORS.crimson} />
+                    <KeyRound size={20} color={COLORS.crimson} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.clueLabelMafia}>
                         DEMON ({gameState.currentDemon.name}) — BLUFF!
@@ -295,7 +311,7 @@ export const DaylightMafiaScreen: React.FC<GameScreenProps> = ({ onExitToHub }) 
                   </View>
                 ) : (
                   <View style={styles.clueBoxTown}>
-                    <KeyRound size={16} color={COLORS.gold} />
+                    <KeyRound size={20} color={COLORS.gold} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.clueLabelTown}>
                         Clue: {gameState.currentClue.word}
@@ -856,7 +872,7 @@ const styles = StyleSheet.create({
     borderColor: `${COLORS.gold}66`,
     borderRadius: RADIUS.sm,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 14,
     width: '100%',
   },
   clueBoxMafia: {
@@ -868,12 +884,12 @@ const styles = StyleSheet.create({
     borderColor: `${COLORS.crimson}66`,
     borderRadius: RADIUS.sm,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 14,
     width: '100%',
   },
-  clueLabelTown: { color: '#FDE68A', fontSize: 16, fontWeight: '900' },
-  clueLabelMafia: { color: '#FCA5A5', fontSize: 14, fontWeight: '900' },
-  clueCategoryText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
+  clueLabelTown: { color: '#FDE68A', fontSize: 24, fontWeight: '900', lineHeight: 30 },
+  clueLabelMafia: { color: '#FCA5A5', fontSize: 20, fontWeight: '900', lineHeight: 26 },
+  clueCategoryText: { color: COLORS.text, fontSize: 18, fontWeight: '800', lineHeight: 24 },
   secretRoleDesc: { color: COLORS.textSecondary, fontSize: 13, textAlign: 'center', lineHeight: 19 },
   unifiedRow: {
     flexDirection: 'row',
