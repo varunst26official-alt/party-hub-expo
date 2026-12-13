@@ -103,9 +103,10 @@ export const SecretPeekCard: React.FC<SecretPeekCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
+    width: '100%',
     borderRadius: RADIUS.lg,
     borderWidth: 1.5,
-    minHeight: 240,
+    minHeight: 300,
     padding: SPACING.lg,
     justifyContent: 'center',
   },

@@ -520,9 +520,11 @@ const styles = StyleSheet.create({
     width: 60,
   },
   content: {
+    flexGrow: 1,
+    justifyContent: 'center',
     padding: SPACING.md,
     gap: SPACING.md,
-    paddingBottom: 40,
+    paddingBottom: 32,
   },
   heroCard: {
     backgroundColor: RAJA_THEME.surface,

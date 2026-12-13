@@ -768,7 +768,13 @@ const styles = StyleSheet.create({
   backText: { color: COLORS.text, fontSize: 15, fontWeight: '600' },
   topTitle: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
   topRightSpacer: { width: 60 },
-  content: { padding: SPACING.md, gap: SPACING.md, paddingBottom: 40 },
+  content: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: SPACING.md,
+    gap: SPACING.md,
+    paddingBottom: 32,
+  },
   stepper: { flexDirection: 'row', gap: 6 },
   stepChip: {
     flex: 1,
@@ -863,7 +869,12 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
   btnDisabled: { opacity: 0.45 },
-  phaseContainer: { gap: SPACING.md },
+  phaseContainer: {
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
+    gap: SPACING.md,
+  },
   phaseLabel: { color: COLORS.crimson, fontSize: 12, fontWeight: '800', letterSpacing: 1, textAlign: 'center' },
   phaseHeading: { color: COLORS.text, fontSize: 24, fontWeight: '900', textAlign: 'center' },
   voteSubtitle: { color: COLORS.textSecondary, fontSize: 14, textAlign: 'center', marginTop: -6 },
@@ -922,6 +933,9 @@ const styles = StyleSheet.create({
   inlineBtnSaveActive: { backgroundColor: COLORS.emeraldSoft, borderColor: COLORS.emerald },
   inlineBtnText: { color: COLORS.text, fontSize: 13, fontWeight: '800' },
   sunriseWaitCard: {
+    width: '100%',
+    minHeight: 280,
+    justifyContent: 'center',
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
@@ -931,6 +945,9 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   announceCard: {
+    width: '100%',
+    minHeight: 280,
+    justifyContent: 'center',
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
@@ -942,6 +959,9 @@ const styles = StyleSheet.create({
   announceTitle: { color: COLORS.text, fontSize: 22, fontWeight: '800', textAlign: 'center' },
   announceDesc: { color: COLORS.textSecondary, fontSize: 14, textAlign: 'center', lineHeight: 20 },
   timerCard: {
+    width: '100%',
+    minHeight: 230,
+    justifyContent: 'center',
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
