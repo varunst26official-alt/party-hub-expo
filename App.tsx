@@ -1,20 +1,24 @@
+import React, { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { PartyProvider } from './src/context/PartyContext';
+import { HubScreen } from './src/screens/HubScreen';
+import { getGameById } from './src/games/registry';
+import { GameId } from './src/types/party';
 
 export default function App() {
+  const [activeGameId, setActiveGameId] = useState<GameId | null>(null);
+
+  const activeCartridge = activeGameId ? getGameById(activeGameId) : undefined;
+  const ActiveGameScreen = activeCartridge?.ScreenComponent;
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <PartyProvider>
+      <StatusBar style="light" />
+      {ActiveGameScreen ? (
+        <ActiveGameScreen onExitToHub={() => setActiveGameId(null)} />
+      ) : (
+        <HubScreen onSelectGame={(game) => setActiveGameId(game.id)} />
+      )}
+    </PartyProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

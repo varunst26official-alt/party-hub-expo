@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sunrise Cinematic Reveal — Full-Screen Audio Prototype</title>
+<style>
+  :root {
+    --bg: #050814;
+    --text: #F8FAFC;
+    --text-2: #CBD5E1;
+    --gold: #F59E0B;
+    --gold-light: #FDE68A;
+    --red: #EF4444;
+    --red-light: #FCA5A5;
+    --emerald: #10B981;
+    --emerald-light: #6EE7B7;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  /* Full-Screen Stage */
+  .stage {
+    position: relative; width: 100vw; height: 100dvh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center; overflow: hidden;
+    background: radial-gradient(circle at 50% 60%, #312E81 0%, #1E1B4B 45%, #090D1F 100%);
+    transition: background 1.4s ease;
+  }
+  .stage.dawn {
+    background: radial-gradient(circle at 50% 65%, rgba(245, 158, 11, 0.72) 0%, rgba(180, 83, 9, 0.55) 38%, rgba(49, 46, 129, 0.65) 75%, #0B0F24 100%);
+  }
+  .stage.murder {
+    background: radial-gradient(circle at 50% 50%, rgba(239, 68, 68, 0.78) 0%, rgba(153, 27, 27, 0.68) 42%, rgba(69, 10, 10, 0.9) 82%, #1A0408 100%);
+  }
+  .stage.saved {
+    background: radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.74) 0%, rgba(4, 120, 87, 0.64) 44%, rgba(6, 78, 59, 0.88) 82%, #021F1A 100%);
+  }
+
+  canvas#sky {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0;
+  }
+
+  /* Rising Sun Orb */
+  .sun-orb {
+    position: absolute; bottom: -220px; left: 50%; transform: translateX(-50%);
+    width: 340px; height: 340px; border-radius: 50%;
+    background: radial-gradient(circle, #FEF08A 0%, #F59E0B 48%, rgba(245, 158, 11, 0) 74%);
+    filter: blur(8px); opacity: 0; z-index: 1; pointer-events: none;
+    transition: bottom 2.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.8s ease;
+  }
+  .stage.dawn .sun-orb { bottom: 18%; opacity: 0.85; }
+  .stage.murder .sun-orb { bottom: 25%; opacity: 0.25; background: radial-gradient(circle, #FCA5A5 0%, #EF4444 48%, transparent 74%); }
+  .stage.saved .sun-orb { bottom: 30%; opacity: 0.75; background: radial-gradient(circle, #A7F3D0 0%, #10B981 48%, transparent 74%); }
+
+  /* Controls Bar (for previewing scenarios) */
+  .controls {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 20;
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+    background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(14px);
+    border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 999px;
+    padding: 8px 12px; width: max-content; max-width: 94vw;
+  }
+  .pill-btn {
+    border: 0; border-radius: 999px; padding: 8px 14px; font-size: 12px; font-weight: 800;
+    cursor: pointer; color: var(--text); background: rgba(255, 255, 255, 0.08);
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .pill-btn:active { transform: scale(0.95); }
+  .pill-btn.gold { background: linear-gradient(135deg, #FBBF24, #D97706); color: #090D18; }
+  .pill-btn.active { outline: 2px solid var(--gold-light); }
+
+  /* Center Content */
+  .content { position: relative; z-index: 5; max-width: 520px; width: 100%; }
+
+  .eyebrow {
+    font-size: 12px; font-weight: 900; letter-spacing: 2.5px; text-transform: uppercase;
+    color: var(--gold-light); opacity: 0; transform: translateY(10px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .eyebrow.show { opacity: 1; transform: none; }
+
+  .monologue {
+    margin: 22px 0; min-height: 110px;
+    display: flex; flex-direction: column; justify-content: center; gap: 14px;
+  }
+  .mono-line {
+    font-size: 20px; line-height: 1.5; font-weight: 600; font-style: italic;
+    color: var(--text-2); opacity: 0; transform: translateY(16px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.7);
+  }
+  .mono-line.show { opacity: 1; transform: none; }
+
+  /* Dramatic Verdict Reveal */
+  .verdict {
+    opacity: 0; transform: scale(0.84) translateY(20px); pointer-events: none;
+    transition: opacity 0.6s ease, transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .verdict.show { opacity: 1; transform: scale(1) translateY(0); pointer-events: auto; }
+
+  .verdict-icon {
+    font-size: 84px; display: inline-block; margin-bottom: 8px;
+    animation: iconBounce 1.8s ease-in-out infinite;
+    filter: drop-shadow(0 12px 32px rgba(0, 0, 0, 0.6));
+  }
+  @keyframes iconBounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-8px) scale(1.06); }
+  }
+  @keyframes screenShake {
+    0%, 100% { transform: translate(0, 0); }
+    15% { transform: translate(-10px, 6px); }
+    30% { transform: translate(10px, -6px); }
+    45% { transform: translate(-8px, -4px); }
+    60% { transform: translate(8px, 4px); }
+    75% { transform: translate(-4px, 2px); }
+  }
+  .stage.shake { animation: screenShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+
+  .slash-overlay {
+    position: fixed; inset: 0; z-index: 15; pointer-events: none;
+    opacity: 0;
+  }
+  .slash-overlay svg { width: 100vw; height: 100dvh; display: block; }
+  .slash-overlay.active { opacity: 1; }
+  .slash-flash {
+    position: fixed; inset: 0; background: rgba(239, 68, 68, 0.72);
+    opacity: 0; pointer-events: none; z-index: 14;
+  }
+  .slash-flash.active { animation: flashFade 0.75s ease-out forwards; }
+  @keyframes flashFade { 0% { opacity: 0.95; } 100% { opacity: 0; } }
+  .slash-line {
+    stroke: #FECACA; stroke-width: 3.5; stroke-linecap: round;
+    filter: drop-shadow(0 0 18px #EF4444) drop-shadow(0 0 42px #DC2626);
+    stroke-dasharray: 200; stroke-dashoffset: 200;
+  }
+  .slash-overlay.active .slash-line {
+    animation: slashCut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards, slashFade 0.9s ease 0.25s forwards;
+  }
+  @keyframes slashCut { to { stroke-dashoffset: 0; } }
+  @keyframes slashFade { to { opacity: 0; } }
+
+  /* Healing Rings (Full-Screen Saved) */
+  .heal-overlay { position: fixed; inset: 0; z-index: 14; pointer-events: none; display: grid; place-items: center; opacity: 0; }
+  .heal-overlay.active { opacity: 1; }
+  .heal-ring {
+    position: absolute; width: 180px; height: 180px; border-radius: 50%;
+    border: 4px solid #6EE7B7; box-shadow: 0 0 42px #10B981, inset 0 0 28px rgba(16, 185, 129, 0.4);
+    opacity: 0;
+  }
+  .heal-overlay.active .heal-ring:nth-child(1) { animation: healExpand 1.5s ease-out forwards; }
+  .heal-overlay.active .heal-ring:nth-child(2) { animation: healExpand 1.5s ease-out 0.25s forwards; }
+  .heal-overlay.active .heal-ring:nth-child(3) { animation: healExpand 1.5s ease-out 0.5s forwards; }
+  @keyframes healExpand {
+    0% { transform: scale(0.35); opacity: 1; }
+    100% { transform: scale(8.5); opacity: 0; }
+  }
+
+  /* Evicted / Thrown Out */
+  .evict-card {
+    display: inline-block; padding: 10px 22px; border-radius: 14px;
+    background: rgba(245, 158, 11, 0.2); border: 2px solid #F59E0B;
+    color: #FDE68A; font-weight: 900; font-size: 18px; margin-bottom: 12px;
+    animation: throwOut 1.1s cubic-bezier(0.36, 0, 0.66, -0.56) 0.4s forwards;
+  }
+  @keyframes throwOut {
+    0% { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; }
+    25% { transform: translateX(-18px) rotate(-6deg) scale(1.08); opacity: 1; }
+    100% { transform: translateX(120vw) translateY(-90px) rotate(32deg) scale(0.5); opacity: 0; }
+  }
+
+  .verdict-title {
+    font-size: clamp(32px, 7vw, 48px); font-weight: 950; letter-spacing: -1px; margin: 6px 0 12px;
+    line-height: 1.05;
+  }
+  .verdict-sub { font-size: 16px; color: var(--text-2); line-height: 1.6; max-width: 420px; margin: 0 auto 14px; }
+  .roast-box {
+    display: inline-block; max-width: 440px; margin: 0 auto 20px;
+    padding: 12px 16px; border-radius: 14px;
+    background: rgba(245, 158, 11, 0.14); border: 1.5px solid rgba(245, 158, 11, 0.45);
+    color: var(--gold-light); font-size: 14px; font-weight: 700; line-height: 1.45;
+  }
+
+  .vote-summary {
+    background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(16px);
+    border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 20px;
+    padding: 16px 20px; margin: 0 auto 22px; text-align: left;
+  }
+  .vote-summary h4 { margin: 0 0 10px; font-size: 11px; letter-spacing: 1.5px; color: var(--gold-light); text-transform: uppercase; }
+  .vote-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 15px; }
+  .vote-row:last-child { border: 0; }
+
+  .cta-btn {
+    border: 0; border-radius: 16px; padding: 16px 28px; min-width: 240px;
+    background: linear-gradient(135deg, #FBBF24, #D97706); color: #090D18;
+    font-size: 15px; font-weight: 900; letter-spacing: 0.4px; cursor: pointer;
+    box-shadow: 0 10px 32px rgba(245, 158, 11, 0.38);
+  }
+
+  .gallery-modal { position:fixed; inset:0; z-index:30; background:rgba(5,8,20,0.96); backdrop-filter:blur(16px); display:none; flex-direction:column; padding:18px; }
+  .gallery-modal.show { display:flex; }
+  .gallery-head { display:flex; align-items:center; justify-content:space-between; gap:10px; max-width:980px; width:100%; margin:0 auto 12px; }
+  .gallery-search { flex:1; background:#111829; border:1px solid #2A3958; border-radius:12px; padding:10px 14px; color:#F8FAFC; font-size:14px; outline:none; }
+  .gallery-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; max-width:980px; width:100%; margin:0 auto; overflow-y:auto; padding-bottom:24px; }
+  .d-card { background:#111829; border:1px solid #2A3958; border-radius:14px; padding:10px; text-align:center; cursor:pointer; transition:transform .15s, border-color .15s; }
+  .d-card:hover { transform:translateY(-3px); border-color:#EF4444; }
+  .d-card img { width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:10px; margin-bottom:8px; }
+  .d-card b { display:block; font-size:14px; color:#F8FAFC; }
+  .d-card small { display:block; font-size:11px; color:#94A3B8; margin-top:2px; }
+</style>
+</head>
+<body>
+  <div class="controls">
+    <button class="pill-btn" onclick="playSunrise('demon')">👹 Demon Intro</button>
+    <button class="pill-btn" onclick="openDemonGallery()">📜 All 100 Demons</button>
+    <button class="pill-btn gold" onclick="playSunrise('murder')">💀 Murdered</button>
+    <button class="pill-btn" onclick="playSunrise('saved')">💚 Saved (Healing)</button>
+    <button class="pill-btn" onclick="playSunrise('evicted')">🚪 Evicted (Thrown Out)</button>
+    <button class="pill-btn active" id="audioBtn" onclick="toggleAudio()">🔊 Audio: ON</button>
+    <button class="pill-btn active" id="voiceBtn" onclick="toggleVoice()">🗣️ Voice: ON</button>
+    <button class="pill-btn" id="langBtn" onclick="toggleLang()">🌐 EN</button>
+  </div>
+
+  <main class="stage" id="stage">
+    <canvas id="sky"></canvas>
+    <div class="sun-orb"></div>
+    <div class="slash-flash" id="slashFlash"></div>
+    <div class="slash-overlay" id="slashOverlay">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <line class="slash-line" x1="5" y1="95" x2="95" y2="5" />
+      </svg>
+    </div>
+    <div class="heal-overlay" id="healOverlay">
+      <div class="heal-ring"></div>
+      <div class="heal-ring"></div>
+      <div class="heal-ring"></div>
+    </div>
+
+    <div class="content" id="content">
+      <div class="eyebrow show">Full-Screen Sunrise Prototype</div>
+      <h1 class="verdict-title" style="margin-top:12px">Tap a Scenario Above</h1>
+      <p class="verdict-sub">Includes Web Audio synthesized dawn swell, heartbeat tension, outcome sting, and optional voice narration.</p>
+      <button class="cta-btn" onclick="playSunrise('murder')">☀️ Click Sunrise Now</button>
+    </div>
+  </main>
+
+
+  <div class="gallery-modal" id="demonGallery">
+    <div class="gallery-head">
+      <input class="gallery-search" id="demonSearch" placeholder="Search 100 Demons by name or lore..." oninput="renderDemonGallery(this.value)">
+      <button class="pill-btn gold" onclick="closeDemonGallery()">✕ Close</button>
+    </div>
+    <div class="gallery-grid" id="demonGrid"></div>
+  </div>
+<script>
+
+const ALL_DEMONS = [{"name":"Raktabija","origin":"Hindu Mythology","horrorTitle":"Blood-Clone Terror","horrorEn":"Every drop of spilled blood spawns another shadow in the dark.","horrorTa":"சிந்துற ஒவ்வொரு துளி ரத்தமும் இன்னொரு அரக்கனை உருவாக்கும்!","imageIndex":1},{"name":"Vetala","origin":"Indian Folklore","horrorTitle":"Graveyard Haunter","horrorEn":"Possesses silent hosts and whispers riddles before striking.","horrorTa":"இருட்டுல மௌனமா புகுந்து உயிரை எடுக்கும் பிசாசு!","imageIndex":3},{"name":"Pishacha","origin":"South Asian Lore","horrorTitle":"Flesh-Eater of Dusk","horrorEn":"Hunts the edges of the village where no lantern reaches.","horrorTa":"விளக்கு இல்லாத ஓரங்கள்ல பதுங்கி வேட்டையாடும்!","imageIndex":4},{"name":"Mahishasura","origin":"Hindu Mythology","horrorTitle":"Horned Shape-Shifter","horrorEn":"Changes faces at will — even your closest friend may be the beast.","horrorTa":"நொடிக்கு நொடி உருவம் மாத்தும் — பக்கத்துல இருக்கிறவனே அரக்கனா இருக்கலாம்!","imageIndex":5},{"name":"Bhasmasura","origin":"Hindu Mythology","horrorTitle":"Ash-Touch Curse","horrorEn":"One touch turns any unsuspecting villager into cold ash.","horrorTa":"ஒரு தொடுதல் போதும் — யாரையும் சாம்பலாக்கிடும்!","imageIndex":8},{"name":"Tataka","origin":"Ramayana Lore","horrorTitle":"Forest Storm Fiend","horrorEn":"Brings howling winds and crushes alibis in the night.","horrorTa":"காட்டுப் புயலா வந்து ஊரையே நடுங்க வைக்கும்!","imageIndex":9},{"name":"Kalanemi","origin":"Hindu Mythology","horrorTitle":"Master of Illusion","horrorEn":"Disguises itself as a sage while plotting your doom.","horrorTa":"நல்லவன் மாதிரி நடிச்சு மொத்த ஊரையும் ஏமாத்தும்!","imageIndex":13},{"name":"Narakasura","origin":"Hindu Mythology","horrorTitle":"Midnight Tyrant","horrorEn":"Steals the village peace under the cover of darkness.","horrorTa":"நள்ளிரவுல ஊரோட நிம்மதியே காணாம போயிடும்!","imageIndex":14},{"name":"Kumbhakarna","origin":"Ramayana Lore","horrorTitle":"Awakened Colossus","horrorEn":"Once awake, it devours everything in its path.","horrorTa":"தூக்கத்துல இருந்து எழுந்துட்டா ஊரே தாங்காது!","imageIndex":23},{"name":"Surpanakha","origin":"Ramayana Lore","horrorTitle":"Phantom Temptress","horrorEn":"Lures victims with sweet words before showing its claws.","horrorTa":"இனிப்பா பேசி நம்ப வச்சு கடைசியில கழுத்த நெரிக்கும்!","imageIndex":35},{"name":"Lilith","origin":"Mesopotamian Lore","horrorTitle":"Queen of Night Storms","horrorEn":"Rides the midnight wind and steals the breath of the careless.","horrorTa":"நள்ளிரவு காத்துல வந்து தூங்கறவங்க மூச்ச நிறுத்தும்!","imageIndex":12},{"name":"Asmodeus","origin":"Ancient Demonology","horrorTitle":"Lord of Wrath & Deceit","horrorEn":"Turns friends against each other with poisoned suspicions.","horrorTa":"நண்பர்களுக்குள்ளயே சந்தேகத்தை விதைச்சு சண்டை மூட்டும்!","imageIndex":6},{"name":"Pazuzu","origin":"Babylonian Lore","horrorTitle":"Famine Wind Demon","horrorEn":"Brings suffocating dread and dry, howling gales.","horrorTa":"மூச்சு திணற வைக்கிற சூறாவளியோட ஊருக்குள்ள நுழைஞ்சிருக்கு!","imageIndex":38},{"name":"Lamashtu","origin":"Mesopotamian Lore","horrorTitle":"Shadow Stalker","horrorEn":"Creeps through locked doors when the moon is hidden.","horrorTa":"கதவு பூட்டியிருந்தாலும் நிழலா உள்ள நுழைஞ்சிடும்!","imageIndex":47},{"name":"Ifrit","origin":"Arabian Folklore","horrorTitle":"Smokeless Fire Demon","horrorEn":"Born of underworld flames, leaving only scorched whispers.","horrorTa":"புகையில்லாத நெருப்பா வந்து எரிச்சிட்டு போயிடும்!","imageIndex":48},{"name":"Leviathan","origin":"Ancient Lore","horrorTitle":"Abyssal Serpent","horrorEn":"Coils beneath the village well, waiting to drag one down.","horrorTa":"ஆழத்துல பதுங்கி ஒருத்தர உள்ள இழுக்க காத்திருக்கு!","imageIndex":7},{"name":"Behemoth","origin":"Ancient Lore","horrorTitle":"Earth-Shaking Beast","horrorEn":"Every footstep trembles through the floorboards at midnight.","horrorTa":"நள்ளிரவுல பூமியே அதிரும் அளவுக்கு நடமாடும்!","imageIndex":49},{"name":"Lamia","origin":"Greek Mythology","horrorTitle":"Sleepless Hunter","horrorEn":"Never blinks, watching every blink of the villagers.","horrorTa":"கண் இமைக்காம ஊரையே கண்காணிச்சு வேட்டையாடும்!","imageIndex":51},{"name":"Cerberus","origin":"Greek Mythology","horrorTitle":"Three-Headed Hound","horrorEn":"Guards the exits so no villager escapes before dawn.","horrorTa":"விடியற வரைக்கும் யாரும் தப்பிக்க முடியாதபடி வாசல காக்கும்!","imageIndex":94},{"name":"Medusa","origin":"Greek Mythology","horrorTitle":"Stone-Gaze Curse","horrorEn":"One wrong glance in the dark freezes your blood to stone.","horrorTa":"தப்பா ஒரு பார்வை பாத்தா அங்கேயே கல்லா சமைஞ்சுடுவீங்க!","imageIndex":55},{"name":"Oni","origin":"Japanese Folklore","horrorTitle":"Iron-Club Ogre","horrorEn":"Laughs thunderously while hunting through the alleys.","horrorTa":"இடி மாதிரி சிரிச்சுட்டே தெருத்தெருவா வேட்டையாடும்!","imageIndex":57},{"name":"Kitsune","origin":"Japanese Folklore","horrorTitle":"Nine-Tailed Trickster","horrorEn":"Weaves nine layers of lies so nobody trusts the truth.","horrorTa":"ஒன்பது பொய் சொல்லி உண்மையே தெரியாம பண்ணும்!","imageIndex":59},{"name":"Gashadokuro","origin":"Japanese Folklore","horrorTitle":"Starving Giant Skeleton","horrorEn":"Rattles in the silence behind you — look back and vanish.","horrorTa":"பின்னாடி எலும்பு சத்தம் கேட்டா திரும்பிப் பார்க்காதீங்க!","imageIndex":60},{"name":"Tengu","origin":"Japanese Folklore","horrorTitle":"Mountain Winged Fiend","horrorEn":"Swoops from the rooftops to snatch lone wanderers.","horrorTa":"கூரை மேல இருந்து பறந்து வந்து தனியா போறவங்கள தூக்கும்!","imageIndex":61},{"name":"Jiangshi","origin":"Chinese Folklore","horrorTitle":"Hopping Life-Drainer","horrorEn":"Hops silently in the fog, draining the warmth of the living.","horrorTa":"பனியில சத்தமில்லாம வந்து உயிர் சக்திய உறிஞ்சும்!","imageIndex":62},{"name":"Wendigo","origin":"Algonquian Lore","horrorTitle":"Frostbite Cannibal","horrorEn":"Brings freezing hunger that turns neighbors into prey.","horrorTa":"உறைய வைக்கிற குளிரோட பசியோட சுத்திட்டு இருக்கு!","imageIndex":63},{"name":"Skinwalker","origin":"Navajo Folklore","horrorTitle":"Voice-Stealing Witch","horrorEn":"Mimics your friend’s voice outside the door at night.","horrorTa":"உங்க நண்பன் குரல்லயே கதவ தட்டி கூப்பிடும்!","imageIndex":67},{"name":"Banshee","origin":"Irish Folklore","horrorTitle":"Wailing Omen","horrorEn":"Her piercing shriek marks who will not see sunrise.","horrorTa":"அவளோட அழுகுரல் கேட்டா அந்த வீட்டுல விடியல் இருக்காது!","imageIndex":70},{"name":"Krampus","origin":"Alpine Folklore","horrorTitle":"Horned Punisher","horrorEn":"Drags the guilty and the gullible alike into his sack.","horrorTa":"தப்பு பண்ணவங்களையும் ஏமாந்தவங்களையும் மூட்டையில கட்டும்!","imageIndex":71},{"name":"Grendel","origin":"Norse / Anglo Lore","horrorTitle":"Marshland Marauder","horrorEn":"Tears into the hall when the fires burn low.","horrorTa":"நெருப்பு அணைஞ்சதும் வாசல உடைச்சுட்டு உள்ள வரும்!","imageIndex":73},{"name":"Nuckelavee","origin":"Scottish Folklore","horrorTitle":"Skinless Sea Horror","horrorEn":"Breathes blight and darkness across the entire village.","horrorTa":"கடல்ல இருந்து வந்து ஊர் முழுக்க இருட்ட பரப்பும்!","imageIndex":75},{"name":"Dullahan","origin":"Irish Folklore","horrorTitle":"Headless Rider","horrorEn":"Calls out one name at midnight — and that soul falls.","horrorTa":"நள்ளிரவுல ஒரு பேர் சொல்லி கூப்பிடும் — அந்த ஆள் காலி!","imageIndex":77},{"name":"Kelpie","origin":"Celtic Folklore","horrorTitle":"Drowning Phantom","horrorEn":"Lures the curious near the dark water before striking.","horrorTa":"ஆசைய காட்டி இருட்டுக்குள்ள இழுத்துட்டு போயிடும்!","imageIndex":78},{"name":"Leshy","origin":"Slavic Folklore","horrorTitle":"Forest Mimic","horrorEn":"Leads travelers in circles until dawn never comes.","horrorTa":"வழி மாத்தி அலைய விட்டு விடியலையே பார்க்க விடாது!","imageIndex":79},{"name":"Chort","origin":"Slavic Folklore","horrorTitle":"Hoofed Mischief Demon","horrorEn":"Whispers bad advice in every ear during the debate.","horrorTa":"விவாதத்துல எல்லார் காதுலயும் தப்பான யோசனைய ஓதும்!","imageIndex":80},{"name":"Viy","origin":"Slavic Folklore","horrorTitle":"Iron-Eyelid Horror","horrorEn":"If its heavy eyelids lift, its gaze pierces every disguise.","horrorTa":"அதோட இமை திறந்துட்டா யாராலயும் தப்பிக்க முடியாது!","imageIndex":81},{"name":"Strigoi","origin":"Romanian Folklore","horrorTitle":"Restless Night-Walker","horrorEn":"Walks among the living by day, feasts by night.","horrorTa":"பகல்ல மனுஷனா சுத்தும், ராத்திரி வேட்டையாடும்!","imageIndex":82},{"name":"Belial","origin":"Ancient Demonology","horrorTitle":"Master of Falsehood","horrorEn":"Makes the most innocent villager look like the killer.","horrorTa":"நல்லவனையே கொலைகாரன் மாதிரி காட்டிடும்!","imageIndex":83},{"name":"Beelzebub","origin":"Ancient Demonology","horrorTitle":"Lord of the Swarm","horrorEn":"Fills the room with buzzing paranoia and dread.","horrorTa":"ஊர் முழுக்க ஒரு விதமான பயத்தையும் குழப்பத்தையும் பரப்பும்!","imageIndex":2},{"name":"Abaddon","origin":"Ancient Lore","horrorTitle":"Angel of the Abyss","horrorEn":"Brings total ruin to any unguarded house.","horrorTa":"காவல் இல்லாத வீட்ட மொத்தமா அழிச்சிடும்!","imageIndex":11},{"name":"Azazel","origin":"Ancient Lore","horrorTitle":"Scapegoat of the Desert","horrorEn":"Frames the innocent while slipping away unseen.","horrorTa":"பழி எல்லாத்தையும் இன்னொருத்தன் மேல போட்டுட்டு தப்பிக்கும்!","imageIndex":0},{"name":"Astaroth","origin":"Goetic Lore","horrorTitle":"Duke of Secrets","horrorEn":"Knows every secret clue except the one you guard.","horrorTa":"எல்லா ரகசியத்தையும் மோப்பம் பிடிச்சிட்டு அலையும்!","imageIndex":10},{"name":"Paimon","origin":"Goetic Lore","horrorTitle":"Crowned Shadow King","horrorEn":"Commands obedience with a chilling trumpet call.","horrorTa":"பயங்கரமான ஓசையோட ஊருக்குள்ள ராஜாவா நுழையும்!","imageIndex":25},{"name":"Bael","origin":"Goetic Lore","horrorTitle":"Three-Headed Phantom","horrorEn":"Speaks in three voices — toad, cat, and man.","horrorTa":"மூணு குரல்ல பேசி எல்லாரையும் குழப்பி அடிக்கும்!","imageIndex":84},{"name":"Agares","origin":"Goetic Lore","horrorTitle":"Earth-Quake Baron","horrorEn":"Shakes the confidence of the strongest alibi.","horrorTa":"எவ்ளோ பெரிய சத்தியத்தையும் உடைச்சு எறியும்!","imageIndex":85},{"name":"Vassago","origin":"Goetic Lore","horrorTitle":"Seer of Hidden Things","horrorEn":"Hunts down the Doctor’s trail in the dark.","horrorTa":"இருட்டுல டாக்டரோட தடயத்த தேடி அலையும்!","imageIndex":52},{"name":"Samigina","origin":"Goetic Lore","horrorTitle":"Voice of the Drowned","horrorEn":"Whispers from the shadows in a hoarse, hollow tone.","horrorTa":"கரகரப்பான குரல்ல இருட்டுல இருந்து மிரட்டும்!","imageIndex":86},{"name":"Marbas","origin":"Goetic Lore","horrorTitle":"Plague & Cure Demon","horrorEn":"Brings sickness to mock the village Doctor.","horrorTa":"நோய பரப்பி டாக்டருக்கே சவால் விடும்!","imageIndex":26},{"name":"Valefor","origin":"Goetic Lore","horrorTitle":"Tempting Thief-Fiend","horrorEn":"Steals trust between allies before vanishing.","horrorTa":"நண்பர்களுக்குள்ள இருக்கிற நம்பிக்கைய திருடிட்டு ஓடும்!","imageIndex":40},{"name":"Amon","origin":"Goetic Lore","horrorTitle":"Fire-Spitting Wolf","horrorEn":"Prowls with a serpent’s tail and a wolf’s fangs.","horrorTa":"ஓநாய் பல்லோட நெருப்பு கக்கிட்டு வேட்டையாடும்!","imageIndex":15},{"name":"Barbatos","origin":"Goetic Lore","horrorTitle":"Beast-Tongue Stalker","horrorEn":"Listens to every whisper outside the village.","horrorTa":"ஊருக்கு வெளிய இருந்து எல்லார் பேச்சையும் ஒட்டு கேக்கும்!","imageIndex":87},{"name":"Buer","origin":"Goetic Lore","horrorTitle":"Five-Legged Wheel","horrorEn":"Rolls silently through the fog in the dead of night.","horrorTa":"மூடுபனியில சத்தமே இல்லாம உருண்டு வரும்!","imageIndex":17},{"name":"Gusion","origin":"Goetic Lore","horrorTitle":"Riddle Weaver","horrorEn":"Twists every clue into a confusing knot.","horrorTa":"எல்லா க்ளூவையும் குழப்பி விட்டு வேடிக்கை பார்க்கும்!","imageIndex":18},{"name":"Sitri","origin":"Goetic Lore","horrorTitle":"Leopard-Headed Fiend","horrorEn":"Strips away every mask when least expected.","horrorTa":"எதிர்பார்க்காத நேரத்துல முகமூடிய கிழிக்கும்!","imageIndex":50},{"name":"Beleth","origin":"Goetic Lore","horrorTitle":"Pale-Horse Warlord","horrorEn":"Rides in with deafening thunder at midnight.","horrorTa":"நள்ளிரவுல இடி முழக்கத்தோட குதிரையில வரும்!","imageIndex":24},{"name":"Leraje","origin":"Goetic Lore","horrorTitle":"Poison-Arrow Archer","horrorEn":"Leaves invisible wounds that fester until sunrise.","horrorTa":"விடியற வரைக்கும் தெரியாத விஷ அம்ப எய்யும்!","imageIndex":88},{"name":"Eligos","origin":"Goetic Lore","horrorTitle":"Phantom Knight","horrorEn":"Foresees who the town plans to vote out.","horrorTa":"ஊர் யார வெளிய அனுப்பப் போகுதுன்னு முன்னாடியே கணிக்கும்!","imageIndex":30},{"name":"Zepar","origin":"Goetic Lore","horrorTitle":"Crimson-Armored Fiend","horrorEn":"Locks doors from the outside before striking.","horrorTa":"வெளிய இருந்து கதவ பூட்டிட்டு உள்ள வேட்டையாடும்!","imageIndex":31},{"name":"Botis","origin":"Goetic Lore","horrorTitle":"Viper-Sword Demon","horrorEn":"Strikes fast and vanishes before a scream.","horrorTa":"கண் இமைக்கிற நேரத்துல தாக்கிட்டு மறைஞ்சிடும்!","imageIndex":89},{"name":"Bathin","origin":"Goetic Lore","horrorTitle":"Pale-Steed Traveler","horrorEn":"Teleports from house to house in a single breath.","horrorTa":"ஒரு நொடியில ஒரு வீட்டுல இருந்து இன்னொரு வீட்டுக்கு பாயும்!","imageIndex":33},{"name":"Sallos","origin":"Goetic Lore","horrorTitle":"Crocodile-Steed Duke","horrorEn":"Smiles warmly while plotting betrayal.","horrorTa":"சிரிச்சுட்டே முதுகுல குத்தும் அரக்கன்!","imageIndex":90},{"name":"Purson","origin":"Goetic Lore","horrorTitle":"Lion-Faced King","horrorEn":"Uncovers hidden treasures and hidden fears alike.","horrorTa":"எல்லாரோட பயத்தையும் வெளியே கொண்டு வரும்!","imageIndex":91},{"name":"Marax","origin":"Goetic Lore","horrorTitle":"Bull-Headed Scholar","horrorEn":"Studies the village’s habits before choosing prey.","horrorTa":"எல்லாரையும் கவனிச்சிட்டு சரியான ஆள தூக்கும்!","imageIndex":58},{"name":"Ipos","origin":"Goetic Lore","horrorTitle":"Lion-Goose Chimera","horrorEn":"Fills the boldest villager with sudden dread.","horrorTa":"தைரியமானவங்களையும் நடுங்க வைக்கும்!","imageIndex":27},{"name":"Aim","origin":"Goetic Lore","horrorTitle":"Three-Headed Arsonist","horrorEn":"Carries a torch into the quietest corner of town.","horrorTa":"தீப்பந்தத்தோட ஊரோட அமைதியான மூலையில நுழையும்!","imageIndex":28},{"name":"Naberius","origin":"Goetic Lore","horrorTitle":"Black-Crane Shadow","horrorEn":"Croaks from the dead tree above the victim’s roof.","horrorTa":"வீட்டு கூரை மேல உட்கார்ந்து சகுனம் சொல்லும்!","imageIndex":16},{"name":"Glasya-Labolas","origin":"Goetic Lore","horrorTitle":"Winged Dog of Blood","horrorEn":"Incites chaos so the wrong person gets blamed.","horrorTa":"கலவரத்த உண்டாக்கி அப்பாவிய மாட்டி விடும்!","imageIndex":92},{"name":"Bune","origin":"Goetic Lore","horrorTitle":"Three-Headed Dragon","horrorEn":"Moves the dead under moonlight without a sound.","horrorTa":"நிலா வெளிச்சத்துல சத்தமில்லாம வேலைய முடிக்கும்!","imageIndex":54},{"name":"Ronove","origin":"Goetic Lore","horrorTitle":"Silver-Tongued Fiend","horrorEn":"Charms the whole room with flawless excuses.","horrorTa":"அசத்தலான பொய் சொல்லி எல்லாரையும் நம்ப வைக்கும்!","imageIndex":29},{"name":"Berith","origin":"Goetic Lore","horrorTitle":"Red-Soldier Demon","horrorEn":"Answers questions with half-truths and traps.","horrorTa":"பாதி உண்மை பாதி பொய் சொல்லி சிக்க வைக்கும்!","imageIndex":44},{"name":"Forneus","origin":"Goetic Lore","horrorTitle":"Sea-Monster Marquis","horrorEn":"Rises from the mist with cold, echoing laughter.","horrorTa":"பனியில இருந்து குளிரான சிரிப்போட வரும்!","imageIndex":41},{"name":"Foras","origin":"Goetic Lore","horrorTitle":"Invisible Stalker","horrorEn":"Walks right beside you without casting a shadow.","horrorTa":"நிழலே இல்லாம உங்க பக்கத்துலயே நடக்கும்!","imageIndex":93},{"name":"Marchosias","origin":"Goetic Lore","horrorTitle":"Winged She-Wolf","horrorEn":"Pounces relentlessly once it picks a scent.","horrorTa":"வாசனைய பிடிச்சா விடாம துரத்தி அடிக்கும்!","imageIndex":46},{"name":"Stolas","origin":"Goetic Lore","horrorTitle":"Crowned Night-Owl","horrorEn":"Watches from the rafters with glowing amber eyes.","horrorTa":"மரக்கிளையில இருந்து மஞ்சள் கண்ணோட பார்க்கும்!","imageIndex":39},{"name":"Phenex","origin":"Goetic Lore","horrorTitle":"Ashen Songbird","horrorEn":"Sings a haunting lullaby that puts guards to sleep.","horrorTa":"பாட்டு பாடி காவல்காரங்கள தூங்க வச்சிடும்!","imageIndex":34},{"name":"Halphas","origin":"Goetic Lore","horrorTitle":"Dark-Dove Builder","horrorEn":"Builds traps in every shadow of the town.","horrorTa":"ஊரோட எல்லா நிழல்லயும் வலை விரிக்கும்!","imageIndex":32},{"name":"Malphas","origin":"Goetic Lore","horrorTitle":"Black-Crow Architect","horrorEn":"Shatters the village’s plans from within.","horrorTa":"உள்ள இருந்தே ஊரோட திட்டத்த உடைக்கும்!","imageIndex":76},{"name":"Raum","origin":"Goetic Lore","horrorTitle":"Thieving Crow","horrorEn":"Steals the strongest alibi right out of your mouth.","horrorTa":"வாயில இருந்து வார்த்தைய திருடி குழப்பிடும்!","imageIndex":21},{"name":"Focalor","origin":"Goetic Lore","horrorTitle":"Sea-Gale Destroyer","horrorEn":"Summons midnight storms to drown out screams.","horrorTa":"அலறல் சத்தம் கேக்காதபடி புயல வரவழைக்கும்!","imageIndex":68},{"name":"Vepar","origin":"Goetic Lore","horrorTitle":"Mermaid of Tempest","horrorEn":"Turns calm waters dark and treacherous.","horrorTa":"அமைதியான ஊர ஒரு நொடியில கொந்தளிக்க வைக்கும்!","imageIndex":42},{"name":"Sabnock","origin":"Goetic Lore","horrorTitle":"Lion-Headed Warden","horrorEn":"Locks the village in fear until sunrise.","horrorTa":"விடியற வரைக்கும் ஊர பயத்துல பூட்டி வைக்கும்!","imageIndex":72},{"name":"Shax","origin":"Goetic Lore","horrorTitle":"Deafening Stork","horrorEn":"Robs witnesses of sight and memory at night.","horrorTa":"பார்த்தவங்க கண்ணையும் நினைவையும் மறக்கடிக்கும்!","imageIndex":64},{"name":"Vine","origin":"Goetic Lore","horrorTitle":"Storm-Tower Lion","horrorEn":"Tears down stone walls when no one is watching.","horrorTa":"யாரும் பார்க்காதப்போ கோட்டையையே உடைக்கும்!","imageIndex":95},{"name":"Bifrons","origin":"Goetic Lore","horrorTitle":"Grave-Candle Spirit","horrorEn":"Lights eerie blue flames over the silent houses.","horrorTa":"அமைதியான வீடுகளுக்கு மேல நீல நெருப்ப எரிய விடும்!","imageIndex":43},{"name":"Vual","origin":"Goetic Lore","horrorTitle":"Dromedary Phantom","horrorEn":"Speaks in strange riddles that split the group.","horrorTa":"விசித்திரமான புதிர் போட்டு கூட்டத்த பிரிக்கும்!","imageIndex":74},{"name":"Haagenti","origin":"Goetic Lore","horrorTitle":"Winged Bull Alchemist","horrorEn":"Turns truth into suspicion in a single breath.","horrorTa":"உண்மைய ஒரு நொடியில சந்தேகமா மாத்தும்!","imageIndex":22},{"name":"Crocell","origin":"Goetic Lore","horrorTitle":"Warm-Water Demon","horrorEn":"Fills the dark alleys with blinding steam.","horrorTa":"தெருவெல்லாம் பனிப்புகைய பரப்பி மறைஞ்சிடும்!","imageIndex":53},{"name":"Furcas","origin":"Goetic Lore","horrorTitle":"Pale-Bearded Knight","horrorEn":"Carries a sharp spear through the midnight mist.","horrorTa":"பனியில கூர்மையான ஈட்டியோட உலா வரும்!","imageIndex":45},{"name":"Balam","origin":"Goetic Lore","horrorTitle":"Three-Headed Oracle","horrorEn":"Knows yesterday’s secrets and tomorrow’s victim.","horrorTa":"நேத்து நடந்ததும் நாளைக்கு நடக்கப் போறதும் இதுக்கு தெரியும்!","imageIndex":96},{"name":"Alloces","origin":"Goetic Lore","horrorTitle":"Fiery-Eyed Duke","horrorEn":"One look into its burning eyes freezes your voice.","horrorTa":"அதோட நெருப்பு கண்ண பாத்தா பேச்சே வராது!","imageIndex":56},{"name":"Camio","origin":"Goetic Lore","horrorTitle":"Thrush-Form Whisperer","horrorEn":"Understands the silent glances across the room.","horrorTa":"உங்க பார்வைய வச்சே மனசுல உள்ளத படிச்சிடும்!","imageIndex":97},{"name":"Murmur","origin":"Goetic Lore","horrorTitle":"Vulture-Rider Count","horrorEn":"Sounds a ghostly horn before claiming a soul.","horrorTa":"ஆவி கொம்ப ஊதிட்டு வேட்டையாட கிளம்பும்!","imageIndex":69},{"name":"Orobas","origin":"Goetic Lore","horrorTitle":"Phantom Stallion","horrorEn":"Gallops through the night, untraceable by dawn.","horrorTa":"குதிரையில வந்து விடியறதுக்குள்ள தடம் இல்லாம போயிடும்!","imageIndex":36},{"name":"Gremory","origin":"Goetic Lore","horrorTitle":"Desert Duchess","horrorEn":"Masks deadly intent behind a calm, royal smile.","horrorTa":"அமைதியான சிரிப்புக்கு பின்னாடி ஆபத்த மறைச்சு வைக்கும்!","imageIndex":65},{"name":"Ose","origin":"Goetic Lore","horrorTitle":"Leopard of Madness","horrorEn":"Makes the Detective doubt their own eyes.","horrorTa":"டிடெக்டிவ் கண்ணையே நம்ப விடாம குழப்பிடும்!","imageIndex":98},{"name":"Amy","origin":"Goetic Lore","horrorTitle":"Flaming Chimera","horrorEn":"Burns away clues under a veil of golden sparks.","horrorTa":"தீப்பொறியோட வந்து தடயங்கள அழிச்சிடும்!","imageIndex":37},{"name":"Orias","origin":"Goetic Lore","horrorTitle":"Star-Gazing Lion","horrorEn":"Reads the night sky to pick the weakest link.","horrorTa":"நட்சத்திரத்த பாத்து பலவீனமான ஆள தேர்ந்தெடுக்கும்!","imageIndex":66},{"name":"Vapula","origin":"Goetic Lore","horrorTitle":"Winged Lioness","horrorEn":"Strikes with surgical precision in complete silence.","horrorTa":"சத்தமே இல்லாம துல்லியமா தாக்கும்!","imageIndex":19},{"name":"Zagan","origin":"Goetic Lore","horrorTitle":"Bull-Winged Trickster","horrorEn":"Turns wine to blood and friends to suspects.","horrorTa":"நண்பர்களையே எதிரியா மாத்தி வேடிக்கை பார்க்கும்!","imageIndex":20},{"name":"Valac","origin":"Goetic Lore","horrorTitle":"Two-Headed Dragon Rider","horrorEn":"Small in appearance, deadliest in the dark.","horrorTa":"பார்க்க சின்னதா இருந்தாலும் இருட்டுல பயங்கர ஆபத்தானது!","imageIndex":99}];
+function openDemonGallery() {
+  document.getElementById('demonGallery').classList.add('show');
+  renderDemonGallery('');
+}
+function closeDemonGallery() {
+  document.getElementById('demonGallery').classList.remove('show');
+}
+function renderDemonGallery(q) {
+  const query = (q || '').trim().toLowerCase();
+  const grid = document.getElementById('demonGrid');
+  grid.innerHTML = ALL_DEMONS
+    .map((d, i) => ({ d, i }))
+    .filter(({ d }) => !query || d.name.toLowerCase().includes(query) || d.origin.toLowerCase().includes(query) || d.horrorTitle.toLowerCase().includes(query))
+    .map(({ d, i }) => {
+      const imgNum = String(d.imageIndex + 1).padStart(3, '0');
+      return `<div class="d-card" onclick="closeDemonGallery();playSpecificDemon(${i})">
+        <img src="assets/demons/demon_${imgNum}.jpg" loading="lazy" alt="${d.name}">
+        <b>#${String(i+1).padStart(3,'0')} ${d.name}</b>
+        <small>${d.origin} • ${d.horrorTitle}</small>
+      </div>`;
+    }).join('');
+}
+function playSpecificDemon(idx) {
+  const d = ALL_DEMONS[idx] || ALL_DEMONS[0];
+  const imgNum = String(d.imageIndex + 1).padStart(3, '0');
+  const imgTag = `<img src="assets/demons/demon_${imgNum}.jpg" alt="${d.name}" style="width:144px;height:144px;object-fit:cover;border-radius:24px;border:2.5px solid #EF4444;box-shadow:0 0 32px rgba(239,68,68,0.6)">`;
+  const isTa = lang === 'ta';
+  const custom = {
+    l1: isTa ? '“ஊர் எல்லையில ஒரு விசித்திரமான நிழல் நுழைஞ்சிருக்கு...”' : '“A cold shadow crosses the village border as dusk settles...”',
+    l2: isTa ? '“இருட்டு விழுந்ததும் பூட்டிய கதவுகளுக்குள்ள புகுந்து, சத்தம் வராம ஒருத்தரோட மூச்ச நிறுத்தும்!”' : '“Tonight it slips past locked doors and silences one victim’s scream before sunrise!”',
+    icon: imgTag,
+    title: isTa ? `${d.name} — ${d.horrorTitle}` : `${d.name.toUpperCase()} — ${d.horrorTitle.toUpperCase()}`,
+    color: 'var(--red-light)',
+    sub: isTa ? `${d.origin} • ${d.horrorTa}` : `${d.origin} • ${d.horrorEn}`,
+    beat1: isTa ? 'ஊர் எல்லையில ஒரு விசித்திரமான நிழல் நுழைஞ்சிருக்கு.' : 'A cold shadow crosses the village border as dusk settles.',
+    beat2: isTa ? 'இருட்டு விழுந்ததும் பூட்டிய கதவுகளுக்குள்ள புகுந்து, சத்தம் வராம ஒருத்தரோட மூச்ச நிறுத்தும்!' : 'Tonight it slips past locked doors and silences one victim before sunrise!',
+    beat3: isTa ? `${d.name} ஊருக்குள்ள வந்துட்டான்!` : `${d.name} has entered the village!`,
+    cls: 'stage murder'
+  };
+  timers.forEach(clearTimeout); timers = [];
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  const stage = document.getElementById('stage');
+  const content = document.getElementById('content');
+  document.getElementById('slashOverlay')?.classList.remove('active');
+  document.getElementById('slashFlash')?.classList.remove('active');
+  document.getElementById('healOverlay')?.classList.remove('active');
+  stage.className = 'stage dawn';
+  return runSunriseScenario(custom, 'demon', '“The Healer and Hunter better stay sharp — tonight won’t be easy!”');
+}
+
+let audioOn = true, voiceOn = true, lang = 'en', timers = [];
+let ctx = null;
+
+function ensureAudio() {
+  if (!audioOn) return null;
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+function toggleAudio() {
+  audioOn = !audioOn;
+  document.getElementById('audioBtn').textContent = audioOn ? '🔊 Audio: ON' : '🔇 Audio: OFF';
+  document.getElementById('audioBtn').classList.toggle('active', audioOn);
+}
+function toggleVoice() {
+  voiceOn = !voiceOn;
+  document.getElementById('voiceBtn').textContent = voiceOn ? '🗣️ Voice: ON' : '🔇 Voice: OFF';
+  document.getElementById('voiceBtn').classList.toggle('active', voiceOn);
+  if (!voiceOn && window.speechSynthesis) window.speechSynthesis.cancel();
+}
+function toggleLang() {
+  lang = lang === 'en' ? 'ta' : 'en';
+  const btn = document.getElementById('langBtn');
+  btn.textContent = lang === 'ta' ? '🌐 தமிழ்' : '🌐 EN';
+  btn.classList.toggle('active', lang === 'ta');
+  cachedVoice = null;
+}
+
+/* Synthesized Dawn Swell + Heartbeat */
+function playDawnAudio() {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const now = ac.currentTime;
+
+  // Warm rising pad
+  [130.81, 196.0, 261.63].forEach((freq, idx) => {
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = idx === 0 ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(freq * 0.96, now);
+    osc.frequency.exponentialRampToValueAtTime(freq, now + 2.5);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.08 / (idx + 1), now + 1.8);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 3.4);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 3.5);
+  });
+
+  // Tension heartbeat pulses
+  [0.6, 1.4, 2.2].forEach(offset => {
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(62, now + offset);
+    osc.frequency.exponentialRampToValueAtTime(34, now + offset + 0.22);
+    g.gain.setValueAtTime(0.24, now + offset);
+    g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.25);
+    osc.connect(g).connect(ac.destination);
+    osc.start(now + offset);
+    osc.stop(now + offset + 0.28);
+  });
+}
+
+function playOutcomeSting(type) {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const now = ac.currentTime;
+
+  if (type === 'murder') {
+    // Sharp metallic slash whoosh (filtered noise burst)
+    const bufSize = ac.sampleRate * 0.28;
+    const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+    const noise = ac.createBufferSource();
+    noise.buffer = buf;
+    const filter = ac.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(3400, now);
+    filter.frequency.exponentialRampToValueAtTime(600, now + 0.25);
+    const ng = ac.createGain();
+    ng.gain.setValueAtTime(0.35, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    noise.connect(filter).connect(ng).connect(ac.destination);
+    noise.start(now);
+
+    // Dramatic low brass/sub drop
+    [110, 116.54, 155.56].forEach(freq => {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.85, now + 1.4);
+      g.gain.setValueAtTime(0.09, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
+      osc.connect(g).connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + 1.65);
+    });
+  } else {
+    // Uplifting major chime
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.09);
+      g.gain.setValueAtTime(0.11, now + i * 0.09);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 1.1);
+      osc.connect(g).connect(ac.destination);
+      osc.start(now + i * 0.09);
+      osc.stop(now + i * 0.09 + 1.15);
+    });
+  }
+}
+
+let cachedVoice = null;
+function pickCinematicVoice() {
+  if (!window.speechSynthesis) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+  if (lang === 'ta') {
+    return voices.find(v => v.lang.startsWith('ta'))
+      || voices.find(v => /tamil/i.test(v.name))
+      || voices[0];
+  }
+  const preferred = [
+    'Google UK English Male',
+    'Microsoft Ryan Online',
+    'Microsoft George',
+    'Daniel',
+    'Arthur',
+    'Google US English',
+  ];
+  for (const name of preferred) {
+    const match = voices.find(v => v.name.includes(name));
+    if (match) return match;
+  }
+  return voices.find(v => v.lang.startsWith('en') && /male|natural|neural/i.test(v.name))
+    || voices.find(v => v.lang.startsWith('en'))
+    || voices[0];
+}
+if (window.speechSynthesis) {
+  window.speechSynthesis.onvoiceschanged = () => { cachedVoice = pickCinematicVoice(); };
+}
+
+function speakBeat(text, rate = 0.84, pitch = 0.76) {
+  if (!voiceOn || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang === 'ta' ? 'ta-IN' : 'en-US';
+  if (!cachedVoice) cachedVoice = pickCinematicVoice();
+  if (cachedVoice) u.voice = cachedVoice;
+  u.rate = rate;
+  u.pitch = pitch;
+  u.volume = 1;
+  window.speechSynthesis.speak(u);
+}
+
+/* Particle Star/Ember Canvas */
+const canvas = document.getElementById('sky');
+const c2d = canvas.getContext('2d');
+let particles = Array.from({ length: 80 }, () => ({
+  x: Math.random(), y: Math.random(), r: Math.random() * 2.8 + 0.8,
+  vy: -(Math.random() * 0.001 + 0.0003), a: Math.random() * 0.8 + 0.25
+}));
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+(function loop() {
+  c2d.clearRect(0, 0, canvas.width, canvas.height);
+  for (const p of particles) {
+    p.y += p.vy; if (p.y < 0) p.y = 1;
+    c2d.beginPath();
+    c2d.arc(p.x * canvas.width, p.y * canvas.height, p.r, 0, Math.PI * 2);
+    c2d.fillStyle = `rgba(253, 230, 138, ${p.a})`;
+    c2d.fill();
+  }
+  requestAnimationFrame(loop);
+})();
+
+function playSunrise(type) {
+  timers.forEach(clearTimeout); timers = [];
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+
+  const stage = document.getElementById('stage');
+  const content = document.getElementById('content');
+  document.getElementById('slashOverlay')?.classList.remove('active');
+  document.getElementById('slashFlash')?.classList.remove('active');
+  document.getElementById('healOverlay')?.classList.remove('active');
+  stage.className = 'stage dawn';
+
+  const scenarios = lang === 'ta' ? {
+    demon: {
+      l1: '“ஊர் எல்லையில ஒரு விசித்திரமான நிழல் நுழைஞ்சிருக்கு...”',
+      l2: '“இருட்டு விழுந்ததும் பூட்டிய கதவுகளுக்குள்ள புகுந்து, சத்தம் வராம ஒருத்தரோட மூச்ச நிறுத்தும்!”',
+      icon: '<img src="assets/demons/demon_007.jpg" alt="Demon" style="width:144px;height:144px;object-fit:cover;border-radius:24px;border:2.5px solid #EF4444;box-shadow:0 0 32px rgba(239,68,68,0.6)">',
+      title: 'அஸ்மோடியஸ் (ASMODEUS)',
+      color: 'var(--red-light)',
+      sub: 'இந்து புராணம் • சிந்துற ஒவ்வொரு துளி ரத்தமும் இன்னொரு அரக்கனை உருவாக்கும்! ஹீலர் காப்பாத்தலன்னா விடியும்போது பிணம் மட்டும்தான் மிஞ்சும்!',
+      beat1: 'ஊர் எல்லையில ஒரு விசித்திரமான நிழல் நுழைஞ்சிருக்கு.',
+      beat2: 'இருட்டு விழுந்ததும் பூட்டிய கதவுகளுக்குள்ள புகுந்து... சத்தம் வராம ஒருத்தரோட மூச்ச நிறுத்தும்!',
+      beat3: 'ரக்தபீஜன் ஊருக்குள்ள வந்துட்டான்!',
+      cls: 'stage murder'
+    },
+    murder: {
+      l1: '“ராத்திரி முடிஞ்சு விடிய ஆரம்பிக்குது... ஊரே அமைதியா இருக்கு...”',
+      l2: '“இருட்டுல யார் நடமாடுனாங்கன்னு தெரியல... ஆனா ஒரு வீடு மட்டும் திறக்கவே இல்ல...”',
+      icon: '💀',
+      title: 'கார்த்திக் கொலை செய்யப்பட்டார்!',
+      color: 'var(--red-light)',
+      sub: 'டாக்டர் காப்பாத்தல. இப்போ சீக்ரெட் க்ளூ வச்சு மாஃபியாவ கண்டுபிடிங்க!',
+      beat1: 'ராத்திரி முடிஞ்சு விடிய ஆரம்பிக்குது... ஊரே அமைதியா இருக்கு.',
+      beat2: 'இருட்டுல யார் நடமாடுனாங்கன்னு தெரியல... ஆனா ஒரு வீடு மட்டும் திறக்கவே இல்ல.',
+      beat3: 'கார்த்திக்... கொலை செய்யப்பட்டார்!',
+      cls: 'stage murder'
+    },
+    saved: {
+      l1: '“ராத்திரி முடிஞ்சு விடிய ஆரம்பிக்குது...”',
+      l2: '“ஆபத்து வாசல் வரைக்கும் வந்துச்சு... ஆனா டாக்டர் சரியான நேரத்துல காப்பாத்திட்டார்!”',
+      icon: '💚',
+      title: 'டாக்டர் காப்பாத்திட்டார்!',
+      color: 'var(--emerald-light)',
+      sub: 'மாஃபியாவும் டாக்டரும் ஒரே ஆள தேர்ந்தெடுத்தாங்க — யாரும் சாகல!',
+      beat1: 'ராத்திரி முடிஞ்சு விடிய ஆரம்பிக்குது.',
+      beat2: 'ஆபத்து வாசல் வரைக்கும் வந்துச்சு... ஆனா டாக்டர் சரியான நேரத்துல காப்பாத்திட்டார்.',
+      beat3: 'அதிசயம்! யாரும் சாகல, டாக்டர் காப்பாத்திட்டார்!',
+      cls: 'stage saved'
+    },
+    evicted: {
+      l1: '“ஊர் மக்கள் எல்லாரும் சேர்ந்து முடிவு பண்ணிட்டாங்க...”',
+      l2: '“அதிக ஓட்டு வாங்குன ஒருத்தர ஊரை விட்டு வெளிய அனுப்புறோம்...”',
+      icon: '🚪',
+      title: 'ரோஹன் வெளியேற்றப்பட்டார்!',
+      color: 'var(--gold-light)',
+      sub: 'அதிக ஓட்டு (3 pts) வாங்கி ஊரை விட்டு வெளியேற்றப்பட்டார்!',
+      beat1: 'ஊர் மக்கள் எல்லாரும் சேர்ந்து முடிவு பண்ணிட்டாங்க.',
+      beat2: 'அதிக ஓட்டு வாங்குன ஒருத்தர ஊரை விட்டு வெளிய அனுப்புறோம்.',
+      beat3: 'ரோஹன்... ஊரை விட்டு வெளியேற்றப்பட்டார்!',
+      cls: 'stage dawn',
+      extra: '<div class="evict-card">👋 ரோஹன் — வெளியேற்றப்பட்டார்!</div>'
+    }
+  } : {
+    demon: {
+      l1: '“A cold shadow crosses the village border as dusk settles...”',
+      l2: '“Tonight it slips past locked doors and silences one victim’s scream before sunrise!”',
+      icon: '<img src="assets/demons/demon_007.jpg" alt="Demon" style="width:144px;height:144px;object-fit:cover;border-radius:24px;border:2.5px solid #EF4444;box-shadow:0 0 32px rgba(239,68,68,0.6)">',
+      title: 'ASMODEUS — LORD OF WRATH',
+      color: 'var(--red-light)',
+      sub: 'Goetic Lore • Knows yesterday’s secrets and will claim one unguarded soul in the dark unless the Healer shields them!',
+      beat1: 'A cold shadow crosses the village border as dusk settles.',
+      beat2: 'Tonight it slips past locked doors... and silences one victim before sunrise!',
+      beat3: 'Balam... has entered the village!',
+      cls: 'stage murder'
+    },
+    murder: {
+      l1: '“The long night fades as golden light breaks over the village...”',
+      l2: '“Footsteps echoed in the dark... and one house stayed silent at dawn.”',
+      icon: '💀',
+      title: 'KARTHIK WAS CLAIMED',
+      color: 'var(--red-light)',
+      sub: 'The Healer did not protect Karthik. Discuss the Secret Clue to unmask the Demon!',
+      beat1: 'The long night fades... as golden light breaks over the village.',
+      beat2: 'Footsteps echoed in the dark... and one house stayed silent at dawn.',
+      beat3: 'Karthik... was claimed by the Demon.',
+      cls: 'stage murder'
+    },
+    saved: {
+      l1: '“The long night fades as golden light breaks over the village...”',
+      l2: '“Shadows moved in the dark, yet a guardian stood watch at the right door...”',
+      icon: '💚',
+      title: 'HEALED & SAVED!',
+      color: 'var(--emerald-light)',
+      sub: 'The Healer and Demon chose the same villager — healing light saved them!',
+      beat1: 'The long night fades... as golden light breaks over the village.',
+      beat2: 'Shadows moved in the dark... yet a guardian stood watch at the right door.',
+      beat3: 'A miracle at dawn. The villager was healed and saved!',
+      cls: 'stage saved'
+    },
+    evicted: {
+      l1: '“The village has spoken... and the gates swing open at dawn.”',
+      l2: '“With the highest vote points, one suspect is cast out of the village.”',
+      icon: '🚪',
+      title: 'ROHAN WAS BANISHED!',
+      color: 'var(--gold-light)',
+      sub: 'Banished by the village vote (3 pts). Their role remains secret until Game Over!',
+      beat1: 'The village has spoken... and the gates swing open at dawn.',
+      beat2: 'With the highest vote points... one suspect is cast out.',
+      beat3: 'Rohan... was banished from the village!',
+      cls: 'stage dawn',
+      extra: '<div class="evict-card">👋 ROHAN — BANISHED!</div>'
+    }
+  };
+
+  const roasts = lang === 'ta' ? {
+    demon: ['“ஹீலரும் ஹண்டரும் உஷாரா இல்லன்னா ஊரே காலி!”'],
+    murder: [
+      '“நல்லா நடிச்சவங்கள நம்புனா இப்படித்தான்... அடுத்த ரவுண்ட்லயாவது உஷாரா இருங்க!”',
+      '“பாவம், கடைசி வரைக்கும் அரக்கன் யாருன்னு தெரியாமலே போய்ட்டாரு!”',
+      '“இவ்ளோ அமைதியா இருந்தும் தூக்கிட்டாங்கன்னா, அரக்கன் பக்கத்துலயே இருக்குன்னு அர்த்தம்!”'
+    ],
+    saved: [
+      '“அரக்கன் பயங்கரமா பிளான் போட்டுச்சு... ஆனா ஹீலர் மொத்தமா கவுத்துட்டாரு!”',
+      '“ஒரு நைட் ஃபுல்லா கஷ்டப்பட்டு ஒண்ணுமே நடக்கலையே அரக்கா!”',
+      '“ஹீலர் மாஸ் காட்டிட்டாரு! அரக்கன் மூஞ்சிய இப்போ பாக்கணுமே!”'
+    ],
+    evicted: [
+      '“பேக் எடுத்துட்டு கிளம்புங்க பாஸ்... உங்க கதைய யாருமே நம்பல!”',
+      '“இவ்ளோ நேரம் கத்தி பேசுனது எல்லாம் வேஸ்ட்டா போச்சே!”',
+      '“நான் இல்லன்னு சத்தியம் பண்ணியும் ஊரே சேர்ந்து வெளிய அனுப்பிருச்சு!”'
+    ]
+  } : {
+    demon: ['“The Healer and Hunter better stay sharp — tonight won’t be easy!”'],
+    murder: [
+      '“Bro trusted the wrong villager and didn’t even see it coming.”',
+      '“Rest in peace, legend. Next time maybe don’t suspect the Healer!”',
+      '“Talked all round and still got claimed first. Tough luck!”'
+    ],
+    saved: [
+      '“Demon really thought they had a clean kill. Healer said: NOT TODAY!”',
+      '“Demon wasted an entire night for nothing. Truly embarrassing.”',
+      '“Healer read the Demon’s mind like an open book!”'
+    ],
+    evicted: [
+      '“Pack your bags, legend. Nobody bought that alibi for two seconds!”',
+      '“All that confident acting... straight out the village gate!”',
+      '“Banished by your own village. Better luck next life!”'
+    ]
+  };
+  const pickRoast = list => list[Math.floor(Math.random() * list.length)];
+  const roastLine = "Stay sharp tonight!";
+  const s = scenarios[type];
+  const roastPool = roasts[type];
+  return runSunriseScenario(s, type, roastPool[Math.floor(Math.random() * roastPool.length)]);
+}
+function runSunriseScenario(s, type, roastOverride) {
+  const stage = document.getElementById('stage');
+  const content = document.getElementById('content');
+  const roastLine = roastOverride || "Stay sharp tonight!";
+  content.innerHTML = `
+    <div class="eyebrow" id="eb">${type === 'demon' ? (lang === 'ta' ? '👹 அரக்கன் வருகை' : '👹 Demon Awakens') : (lang === 'ta' ? '☀️ விடியல் • ரவுண்ட் 1' : '☀️ Sunrise • Round 1')}</div>
+    <div class="monologue">
+      <div class="mono-line" id="ml1">${s.l1}</div>
+      <div class="mono-line" id="ml2">${s.l2}</div>
+    </div>
+    <div class="verdict" id="vd">
+      ${s.extra || ''}
+      <div class="verdict-icon">${s.icon}</div>
+      <h1 class="verdict-title" style="color:${s.color}">${s.title}</h1>
+      <p class="verdict-sub">${s.sub}</p>
+      <div class="roast-box">🔥 ${roastLine}</div>
+      ${type === 'demon' ? '' : `<div class="vote-summary">
+        <h4>${lang === 'ta' ? 'ஓட்டு விவரம் (ஹண்டர் = 2 pts)' : 'Weighted Day Vote (Hunter = 2 pts)'}</h4>
+        <div class="vote-row"><span>Rohan (${lang === 'ta' ? 'வெளியேற்றம்' : 'Eliminated'})</span><b>3 pts</b></div>
+        <div class="vote-row"><span>Meera</span><b>2 pts</b></div>
+      </div>`}
+      <button class="cta-btn" onclick="${type === 'demon' ? 'openDemonGallery()' : `playSunrise('${type}')`}">${type === 'demon' ? (lang === 'ta' ? '📜 100 அரக்கர்கள்' : '📜 Browse All 100 Demons') : (lang === 'ta' ? 'மறுபடியும் பாருங்க' : 'Replay Sunrise Reveal')}</button>
+    </div>`;
+
+  playDawnAudio();
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+
+  timers.push(setTimeout(() => document.getElementById('eb')?.classList.add('show'), 120));
+  timers.push(setTimeout(() => {
+    document.getElementById('ml1')?.classList.add('show');
+    speakBeat(s.beat1, 0.82, 0.78);
+  }, 280));
+  timers.push(setTimeout(() => {
+    document.getElementById('ml2')?.classList.add('show');
+    speakBeat(s.beat2, 0.84, 0.75);
+  }, 2100));
+  timers.push(setTimeout(() => {
+    stage.className = s.cls;
+    if (type === 'murder') {
+      const ov = document.getElementById('slashOverlay');
+      const fl = document.getElementById('slashFlash');
+      ov?.classList.remove('active'); fl?.classList.remove('active');
+      void ov?.offsetWidth;
+      ov?.classList.add('active'); fl?.classList.add('active');
+      stage.classList.add('shake');
+    } else if (type === 'saved') {
+      const ho = document.getElementById('healOverlay');
+      ho?.classList.remove('active');
+      void ho?.offsetWidth;
+      ho?.classList.add('active');
+    }
+    playOutcomeSting(type);
+    speakBeat(s.beat3, type === 'saved' ? 0.88 : 0.80, type === 'saved' ? 0.88 : 0.70);
+    speakBeat(roastLine.replace(/[“”]/g, ''), 0.92, 0.92);
+    document.getElementById('vd')?.classList.add('show');
+  }, 4200));
+}
+</script>
+</body>
+</html>

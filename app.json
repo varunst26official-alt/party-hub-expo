@@ -1,17 +1,19 @@
 {
   "expo": {
-    "name": "party-hub-expo",
+    "name": "Party Hub",
     "slug": "party-hub-expo",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0B0F19",
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "package": "com.partyhub.offline",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0B0F19",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
