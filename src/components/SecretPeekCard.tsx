@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     width: '100%',
     borderRadius: RADIUS.lg,
     borderWidth: 1.5,
-    minHeight: 300,
+    minHeight: 380,
     padding: SPACING.lg,
     justifyContent: 'center',
   },

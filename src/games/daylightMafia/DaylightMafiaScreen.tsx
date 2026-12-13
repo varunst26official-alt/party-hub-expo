@@ -936,7 +936,7 @@ const styles = StyleSheet.create({
   inlineBtnText: { color: COLORS.text, fontSize: 13, fontWeight: '800' },
   sunriseWaitCard: {
     width: '100%',
-    minHeight: 280,
+    minHeight: 360,
     justifyContent: 'center',
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
@@ -948,7 +948,7 @@ const styles = StyleSheet.create({
   },
   announceCard: {
     width: '100%',
-    minHeight: 280,
+    minHeight: 360,
     justifyContent: 'center',
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
@@ -962,7 +962,7 @@ const styles = StyleSheet.create({
   announceDesc: { color: COLORS.textSecondary, fontSize: 14, textAlign: 'center', lineHeight: 20 },
   timerCard: {
     width: '100%',
-    minHeight: 230,
+    minHeight: 300,
     justifyContent: 'center',
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
