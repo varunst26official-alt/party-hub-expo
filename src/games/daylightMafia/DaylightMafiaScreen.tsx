@@ -479,127 +479,134 @@ export const DaylightMafiaScreen: React.FC<GameScreenProps> = ({ onExitToHub }) 
             <Text style={styles.phaseLabel}>
               PASS &amp; VOTE • {gameState.dayVoteIndex + 1} OF {alivePlayers.length}
             </Text>
-            <Text style={styles.phaseHeading}>{currentVoter.player.name}&apos;s Turn</Text>
-            <Text style={styles.voteSubtitle}>
-              {currentVoter.role === 'Demon' && 'Select 1 Vote and 1 Murder target'}
-              {currentVoter.role === 'Healer' && 'Select 1 Vote and 1 Save target'}
-              {currentVoter.role === 'Hunter' && 'Select your Vote (counts as 2 pts)'}
-              {currentVoter.role === 'Villager' && 'Select your Vote (1 pt)'}
-            </Text>
+            <Text style={styles.phaseHeading}>Pass phone to {currentVoter.player.name}</Text>
 
-            <View style={styles.sectionCard}>
-              {alivePlayers.map((ps) => {
-                const isDemon = currentVoter.role === 'Demon';
-                const isHealer = currentVoter.role === 'Healer';
-                const canMurder = isDemon && ps.role !== 'Demon';
-                const voteSelected = votePick === ps.player.id;
-                const actionSelected = actionPick === ps.player.id;
+            <SecretPeekCard
+              playerName={currentVoter.player.name}
+              accentColor={MAFIA_ROLES[currentVoter.role].accentColor}
+              lockedSubtitle="Tap to reveal your voting card. Keep screen away from others!"
+            >
+              <View style={styles.voteCardContent}>
+                <Text style={[styles.voteSubtitle, { marginTop: 0 }]}>
+                  {currentVoter.role === 'Demon' && 'Select 1 Vote and 1 Murder target'}
+                  {currentVoter.role === 'Healer' && 'Select 1 Vote and 1 Save target'}
+                  {currentVoter.role === 'Hunter' && 'Select your Vote (counts as 2 pts)'}
+                  {currentVoter.role === 'Villager' && 'Select your Vote (1 pt)'}
+                </Text>
 
-                return (
-                  <View key={ps.player.id} style={styles.unifiedRow}>
-                    <Text style={styles.unifiedName}>{ps.player.name}</Text>
-                    <View style={styles.unifiedBtns}>
-                      <Pressable
-                        onPress={() => {
-                          triggerImpact(Haptics.ImpactFeedbackStyle.Light);
-                          setVotePick(ps.player.id);
-                        }}
-                        style={[
-                          styles.inlineBtn,
-                          voteSelected && styles.inlineBtnVoteActive,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.inlineBtnText,
-                            voteSelected && { color: '#fff' },
-                          ]}
-                        >
-                          Vote
-                        </Text>
-                      </Pressable>
+                {alivePlayers.map((ps) => {
+                  const isDemon = currentVoter.role === 'Demon';
+                  const isHealer = currentVoter.role === 'Healer';
+                  const canMurder = isDemon && ps.role !== 'Demon';
+                  const voteSelected = votePick === ps.player.id;
+                  const actionSelected = actionPick === ps.player.id;
 
-                      {canMurder && (
+                  return (
+                    <View key={ps.player.id} style={styles.unifiedRow}>
+                      <Text style={styles.unifiedName}>{ps.player.name}</Text>
+                      <View style={styles.unifiedBtns}>
                         <Pressable
                           onPress={() => {
-                            triggerImpact(Haptics.ImpactFeedbackStyle.Medium);
-                            setActionPick(ps.player.id);
+                            triggerImpact(Haptics.ImpactFeedbackStyle.Light);
+                            setVotePick(ps.player.id);
                           }}
                           style={[
                             styles.inlineBtn,
-                            styles.inlineBtnMurder,
-                            actionSelected && styles.inlineBtnMurderActive,
+                            voteSelected && styles.inlineBtnVoteActive,
                           ]}
                         >
-                          <Text style={[styles.inlineBtnText, { color: '#FCA5A5' }]}>
-                            Murder
+                          <Text
+                            style={[
+                              styles.inlineBtnText,
+                              voteSelected && { color: '#fff' },
+                            ]}
+                          >
+                            Vote
                           </Text>
                         </Pressable>
-                      )}
 
-                      {isHealer && (
-                        <Pressable
-                          onPress={() => {
-                            triggerImpact(Haptics.ImpactFeedbackStyle.Medium);
-                            setActionPick(ps.player.id);
-                          }}
-                          style={[
-                            styles.inlineBtn,
-                            styles.inlineBtnSave,
-                            actionSelected && styles.inlineBtnSaveActive,
-                          ]}
-                        >
-                          <Text style={[styles.inlineBtnText, { color: '#6EE7B7' }]}>
-                            Save
-                          </Text>
-                        </Pressable>
-                      )}
+                        {canMurder && (
+                          <Pressable
+                            onPress={() => {
+                              triggerImpact(Haptics.ImpactFeedbackStyle.Medium);
+                              setActionPick(ps.player.id);
+                            }}
+                            style={[
+                              styles.inlineBtn,
+                              styles.inlineBtnMurder,
+                              actionSelected && styles.inlineBtnMurderActive,
+                            ]}
+                          >
+                            <Text style={[styles.inlineBtnText, { color: '#FCA5A5' }]}>
+                              Murder
+                            </Text>
+                          </Pressable>
+                        )}
+
+                        {isHealer && (
+                          <Pressable
+                            onPress={() => {
+                              triggerImpact(Haptics.ImpactFeedbackStyle.Medium);
+                              setActionPick(ps.player.id);
+                            }}
+                            style={[
+                              styles.inlineBtn,
+                              styles.inlineBtnSave,
+                              actionSelected && styles.inlineBtnSaveActive,
+                            ]}
+                          >
+                            <Text style={[styles.inlineBtnText, { color: '#6EE7B7' }]}>
+                              Save
+                            </Text>
+                          </Pressable>
+                        )}
+                      </View>
                     </View>
-                  </View>
-                );
-              })}
+                  );
+                })}
 
-              <Pressable
-                onPress={() => {
-                  triggerImpact(Haptics.ImpactFeedbackStyle.Light);
-                  setVotePick('skip');
-                }}
-                style={[
-                  styles.secondaryBtn,
-                  votePick === 'skip' && styles.inlineBtnVoteActive,
-                ]}
-              >
-                <Text style={styles.secondaryBtnText}>Skip Vote</Text>
-              </Pressable>
+                <Pressable
+                  onPress={() => {
+                    triggerImpact(Haptics.ImpactFeedbackStyle.Light);
+                    setVotePick('skip');
+                  }}
+                  style={[
+                    styles.secondaryBtn,
+                    votePick === 'skip' && styles.inlineBtnVoteActive,
+                  ]}
+                >
+                  <Text style={styles.secondaryBtnText}>Skip Vote</Text>
+                </Pressable>
 
-              {(() => {
-                const needsAction =
-                  currentVoter.role === 'Demon' || currentVoter.role === 'Healer';
-                const ready = votePick !== null && (!needsAction || actionPick !== null);
-                return (
-                  <Pressable
-                    disabled={!ready}
-                    onPress={() => {
-                      if (!ready || !votePick) return;
-                      triggerImpact(Haptics.ImpactFeedbackStyle.Medium);
-                      setGameState((prev) =>
-                        prev
-                          ? submitUnifiedTurn(prev, currentVoter.player.id, {
-                              voteTargetId: votePick,
-                              actionTargetId: actionPick ?? undefined,
-                            })
-                          : prev
-                      );
-                      setVotePick(null);
-                      setActionPick(null);
-                    }}
-                    style={[styles.primaryBtn, !ready && styles.btnDisabled]}
-                  >
-                    <Text style={styles.primaryBtnText}>Done • Pass Phone →</Text>
-                  </Pressable>
-                );
-              })()}
-            </View>
+                {(() => {
+                  const needsAction =
+                    currentVoter.role === 'Demon' || currentVoter.role === 'Healer';
+                  const ready = votePick !== null && (!needsAction || actionPick !== null);
+                  return (
+                    <Pressable
+                      disabled={!ready}
+                      onPress={() => {
+                        if (!ready || !votePick) return;
+                        triggerImpact(Haptics.ImpactFeedbackStyle.Medium);
+                        setGameState((prev) =>
+                          prev
+                            ? submitUnifiedTurn(prev, currentVoter.player.id, {
+                                voteTargetId: votePick,
+                                actionTargetId: actionPick ?? undefined,
+                              })
+                            : prev
+                        );
+                        setVotePick(null);
+                        setActionPick(null);
+                      }}
+                      style={[styles.primaryBtn, !ready && styles.btnDisabled]}
+                    >
+                      <Text style={styles.primaryBtnText}>Done • Pass Phone →</Text>
+                    </Pressable>
+                  );
+                })()}
+              </View>
+            </SecretPeekCard>
           </AnimatedFadeSlide>
         )}
 
@@ -880,6 +887,7 @@ const styles = StyleSheet.create({
   phaseLabel: { color: COLORS.crimson, fontSize: 12, fontWeight: '800', letterSpacing: 1, textAlign: 'center' },
   phaseHeading: { color: COLORS.text, fontSize: 24, fontWeight: '900', textAlign: 'center' },
   voteSubtitle: { color: COLORS.textSecondary, fontSize: 14, textAlign: 'center', marginTop: -6 },
+  voteCardContent: { width: '100%', gap: SPACING.sm },
   secretRoleBox: { alignItems: 'center', gap: 8, width: '100%' },
   secretRoleTitle: { fontSize: 28, fontWeight: '900' },
   clueBoxTown: {
