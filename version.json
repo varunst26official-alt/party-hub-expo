@@ -1,0 +1,6 @@
+{
+  "versionCode": 3,
+  "version": "1.0.3",
+  "apkUrl": "https://github.com/varunst26official-alt/party-hub-expo/raw/master/releases/party-hub.apk",
+  "notes": "Voting card stays hidden until tapped + in-app update checker."
+}

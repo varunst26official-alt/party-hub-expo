@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  Linking,
   Platform,
   Pressable,
   SafeAreaView,
@@ -12,12 +13,14 @@ import {
 import {
   Clock,
   Crown,
+  Download,
   Gamepad2,
   Lock,
   Moon,
   Sparkles,
   Trophy,
   Users,
+  X,
 } from 'lucide-react-native';
 import { useParty } from '../context/PartyContext';
 import { GAME_REGISTRY } from '../games/registry';
@@ -26,6 +29,7 @@ import { COLORS, RADIUS, SPACING } from '../theme/colors';
 import { AnimatedFadeSlide } from '../components/AnimatedFadeSlide';
 import { RosterSheet } from '../components/RosterSheet';
 import { LeaderboardSheet } from '../components/LeaderboardSheet';
+import { AppUpdateInfo, checkForAppUpdate } from '../utils/updateCheck';
 
 interface HubScreenProps {
   onSelectGame: (game: GameCartridge) => void;
@@ -35,6 +39,18 @@ export const HubScreen: React.FC<HubScreenProps> = ({ onSelectGame }) => {
   const { players, gamesPlayed, applyQuickPreset, getSortedLeaderboard } = useParty();
   const [rosterOpen, setRosterOpen] = useState(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+  const [availableUpdate, setAvailableUpdate] = useState<AppUpdateInfo | null>(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    checkForAppUpdate().then((info) => {
+      if (active && info) setAvailableUpdate(info);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const standings = getSortedLeaderboard();
   const topLeader = standings[0];
@@ -91,6 +107,38 @@ export const HubScreen: React.FC<HubScreenProps> = ({ onSelectGame }) => {
             </Text>
           </Pressable>
         </View>
+
+        {availableUpdate && !updateDismissed && (
+          <View style={styles.updateBanner}>
+            <View style={styles.updateHeader}>
+              <View style={styles.updateTitleRow}>
+                <Download size={16} color={COLORS.emerald} />
+                <Text style={styles.updateTitle}>
+                  Update Available • v{availableUpdate.version}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setUpdateDismissed(true)}
+                hitSlop={8}
+                style={styles.updateDismissBtn}
+              >
+                <X size={16} color={COLORS.textSecondary} />
+              </Pressable>
+            </View>
+            {availableUpdate.notes ? (
+              <Text style={styles.updateNotes}>{availableUpdate.notes}</Text>
+            ) : null}
+            <Pressable
+              onPress={() => {
+                Linking.openURL(availableUpdate.apkUrl).catch(() => {});
+              }}
+              style={styles.updateDownloadBtn}
+            >
+              <Download size={15} color="#090D18" />
+              <Text style={styles.updateDownloadText}>Download Latest APK</Text>
+            </Pressable>
+          </View>
+        )}
 
         {players.length === 0 && (
           <View style={styles.onboardingCard}>
@@ -365,4 +413,36 @@ const styles = StyleSheet.create({
   playPill: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 9 },
   playPillText: { color: '#090D18', fontSize: 11, fontWeight: '900' },
   soonPill: { padding: 4 },
+  updateBanner: {
+    backgroundColor: COLORS.emeraldSoft,
+    borderWidth: 1,
+    borderColor: `${COLORS.emerald}66`,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    gap: 8,
+  },
+  updateHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  updateTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  updateTitle: { color: COLORS.text, fontSize: 14, fontWeight: '800' },
+  updateDismissBtn: { padding: 2 },
+  updateNotes: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 17 },
+  updateDownloadBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: COLORS.emerald,
+    borderRadius: RADIUS.sm,
+    paddingVertical: 10,
+    marginTop: 2,
+  },
+  updateDownloadText: { color: '#090D18', fontSize: 13, fontWeight: '800' },
 });
